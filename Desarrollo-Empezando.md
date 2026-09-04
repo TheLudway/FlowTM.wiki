@@ -42,23 +42,25 @@ Esto instala todos los paquetes necesarios para trabajar.
 ## VPN
  descargar OpenVPN client link [aqui](https://openvpn.net/connect-docs/connect-for-windows.html#alternative-installation-methods-56623) es el .msi
 
+
 ### Conexion VPN
 instalar y al momento de iniciar darle a "Upload File"
 
-![alt text](assets/desarrollo/inicio_cliente.png)
+<img src="assets/inicio_cliente.png" alt="alt text" width="200">
 
 Se seleciona archivo .ovpn que envia Ludwig y se importa
 
-![alt text](assets/desarrollo/seleccionar_archivo_ovpn.png)
+<img src="assets/seleccionar_archivo_ovpn.png" alt="alt text" width="300">
 
 Se le da "Connect" 
 
-![alt text](assets/desarrollo/conexion.png)
+<img src="assets/conexion.png" alt="alt text" width="200">
 
 Se ingresa contraseña que Ludwig envia por interno 
 
-![alt text](assets/desarrollo/ingreso_contrasenia.png)
+<img src="assets/ingreso_contrasenia.png" alt="alt text" width="200">
 
 Y con eso ya tendrian la conexion al servidor
+
 
 
