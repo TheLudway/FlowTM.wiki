@@ -57,7 +57,7 @@ Se le da "Connect"
 
 Se ingresa contraseña que Ludwig envia por interno 
 
-![alt text](assets/desarrollo/ingreso_contraseña.png)
+![alt text](assets/desarrollo/ingreso_contrasenia.png)
 
 Y con eso ya tendrian la conexion al servidor
 
