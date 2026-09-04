@@ -46,19 +46,19 @@ Esto instala todos los paquetes necesarios para trabajar.
 ### Conexion VPN
 instalar y al momento de iniciar darle a "Upload File"
 
-<img src="assets/inicio_cliente.png" alt="alt text" width="200">
+<img src="assets/desarrollo/inicio_cliente.png" alt="alt text" width="200">
 
 Se seleciona archivo .ovpn que envia Ludwig y se importa
 
-<img src="assets/seleccionar_archivo_ovpn.png" alt="alt text" width="300">
+<img src="assets/desarrollo/seleccionar_archivo_ovpn.png" alt="alt text" width="300">
 
 Se le da "Connect" 
 
-<img src="assets/conexion.png" alt="alt text" width="200">
+<img src="assets/desarrollo/conexion.png" alt="alt text" width="200">
 
 Se ingresa contraseña que Ludwig envia por interno 
 
-<img src="assets/ingreso_contrasenia.png" alt="alt text" width="200">
+<img src="assets/desarrollo/ingreso_contrasenia.png" alt="alt text" width="200">
 
 Y con eso ya tendrian la conexion al servidor
 
