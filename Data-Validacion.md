@@ -1,0 +1,3 @@
+# Validación data
+
+Por hacer.
