@@ -40,8 +40,8 @@ uv sync
 Esto instala todos los paquetes necesarios para trabajar.
 
 ## VPN
- descargar OpenVPN client link [aqui](https://openvpn.net/connect-docs/connect-for-windows.html#alternative-installation-methods-56623) es el .msi
 
+Descargar OpenVPN client link [aqui](https://openvpn.net/connect-docs/connect-for-windows.html#alternative-installation-methods-56623) es el .msi
 
 ### Conexion VPN
 instalar y al momento de iniciar darle a "Upload File"
@@ -61,6 +61,4 @@ Se ingresa contraseña que Ludwig envia por interno
 <img src="assets/desarrollo/ingreso_contrasenia.png" alt="alt text" width="200">
 
 Y con eso ya tendrian la conexion al servidor
-
-
-
+ 
