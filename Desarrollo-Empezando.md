@@ -1,64 +1,89 @@
-# Empezar a desarrollar
+# Empezar a desarrollar en FlowTM
 
-## Configuración proyecto
+Esta guía resume los pasos necesarios para configurar el entorno de trabajo, sincronizar dependencias y ejecutar tanto el simulador como el Centro de Control de Operaciones.
 
-### Prerrequisitos
+---
 
-Tener instalado:
+## 1. Configuración del Proyecto y Prerrequisitos
 
-- [uv](https://docs.astral.sh/uv/), guía de cómo instalarlo [aquí](https://docs.astral.sh/uv/getting-started/installation/).
-- [WSL](https://github.com/microsoft/WSL), guía de cómo instalarlo [aquí](https://learn.microsoft.com/en-us/windows/wsl/install), puede ser cualquier distribución, preferiblemente, [Arch](https://wiki.archlinux.org/title/Install_Arch_Linux_on_WSL#Install_Arch_Linux_in_WSL). 
-- [Git](https://git-scm.com/), guía de cómo instalaro en Linux, [aquí](https://git-scm.com/install/linux).
-- [7-Zip](https://7-zip.org/), instalador [aquí](https://7-zip.org/download.html). 
+Tener instalado en el sistema:
+- [uv](https://docs.astral.sh/uv/): Gestor ultrarrápido de paquetes y entornos de Python 3.12.
+- [WSL](https://github.com/microsoft/WSL): Entorno Linux en Windows (Ubuntu 22.04 / 24.04 recomendado).
+- [Git](https://git-scm.com/): Control de versiones.
+- [Bun](https://bun.sh/) o [Node.js](https://nodejs.org/): Entorno de ejecución para la interfaz web.
+- [7-Zip](https://7-zip.org/): Para descomprimir datos brutos si es necesario.
 
-### Descomprimir datos
+### Sincronizar paquetes de Python con `uv`
+Desde la raíz del repositorio:
+```bash
+uv sync
+```
+Esto creará el entorno virtual `.venv` e instalará todas las librerías requeridas (SimPy, Polars, etc.).
 
-Dentro del directorio `data/raw` están todos los archivos comprimidos con el formato `.7z`, utilizar el programa 7-Zip para descomprimir estos arhivos, desde terminal se puede:
+---
 
-``` sh
-7z x archivo.7z
+## 🚀 2. Iniciar el Simulador y Centro de Control (OCC)
+
+Para arrancar el Centro de Control de Operaciones interactivo a 60 FPS:
+
+```bash
+# Entrar a la carpeta frontend
+cd frontend
+
+# Instalar dependencias (solo primera vez)
+bun install
+# (o con npm: npm install)
+
+# Iniciar servidor local
+bun run dev
+# (o con npm: npm run dev)
 ```
 
-En lugar de ir uno por uno ejecutando el comando, se puede ejecutar:
+Abre tu navegador en:
+👉 **[http://localhost:5173/](http://localhost:5173/)**
 
-``` sh
+* **Controles:** Dale clic a **Play (▶)** para iniciar el avance de buses, ajusta la velocidad entre `1x` y `30x`, activa el modo **Pantalla Dividida (Split)** para comparar el escenario base vs optimizado, o haz clic en cualquier bus para abrir el inspector de telemetría en vivo.
+
+Para ver la guía completa de interacción con el visor web, consulta:
+👉 [**Guía Paso a Paso para Iniciar el Simulador**](Simulador-Guia-Ejecucion)
+
+---
+
+## ⚙️ 3. Ejecutar Simulaciones y Agente de IA por Consola
+
+Si deseas correr el motor físico estocástico o el optimizador de frecuencias desde la terminal:
+
+```bash
+# 1. Simulación del Escenario Base (106 buses, 3 horas)
+uv run python scripts/02_correr_simulador_base.py
+
+# 2. Optimización con Inteligencia Artificial (Recocido Simulado, 96 buses)
+uv run python scripts/03_optimizar_frecuencias.py
+
+# 3. Exportar resultados al visor web
+uv run python scripts/export_frontend_data.py
+
+# 4. Correr la batería de pruebas unitarias
+uv run pytest tests -v
+```
+
+---
+
+## 📦 4. Descomprimir datos históricos (Opcional)
+
+Si necesitas reprocesar los archivos brutos de validaciones en `data/raw/`:
+```bash
 for f in **/*.7z; do
-7z x $f
+  7z x $f
 done
 ```
 
-Desde el directorio raíz y automáticamente se descomprimen todos los archivos. 
+---
 
-### Sincronizar paquetes y versiones
+## 🔒 5. Conexión VPN al Servidor de Datos
 
-Con la ayuda de `uv` se hace:
+Descargar el cliente de OpenVPN ([link aquí](https://openvpn.net/connect-docs/connect-for-windows.html#alternative-installation-methods-56623)).
 
-``` sh
-uv sync
-```
-
-Esto instala todos los paquetes necesarios para trabajar.
-
-## VPN
-
-Descargar OpenVPN client link [aqui](https://openvpn.net/connect-docs/connect-for-windows.html#alternative-installation-methods-56623) es el .msi
-
-### Conexion VPN
-instalar y al momento de iniciar darle a "Upload File"
-
-<img src="assets/desarrollo/inicio_cliente.png" alt="alt text" width="200">
-
-Se seleciona archivo .ovpn que envia Ludwig y se importa
-
-<img src="assets/desarrollo/seleccionar_archivo_ovpn.png" alt="alt text" width="300">
-
-Se le da "Connect" 
-
-<img src="assets/desarrollo/conexion.png" alt="alt text" width="200">
-
-Se ingresa contraseña que Ludwig envia por interno 
-
-<img src="assets/desarrollo/ingreso_contrasenia.png" alt="alt text" width="200">
-
-Y con eso ya tendrian la conexion al servidor
- 
+1. Al iniciar la app, seleccionar "Upload File".
+2. Importar el archivo `.ovpn` suministrado por Ludwig.
+3. Presionar "Connect" e ingresar las credenciales suministradas por el equipo.

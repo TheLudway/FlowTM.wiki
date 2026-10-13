@@ -14,7 +14,7 @@ Bienvenido a la **Wiki Oficial de FlowTM** (*Flow TransMilenio*), un Gemelo Digi
 ### Inteligencia Artificial & Simulación
 * [**Agente Racional y Optimización Heurística**](Agente-IA-Optimizacion): Formulación PEAS (Avance II), función de utilidad $U(S)$, cota dura $\le 106$ buses, Recocido Simulado en $\mathbb{R}^6$ y matriz de cumplimiento de metas.
 * [**Centro de Control de Operaciones (OCC)**](Centro-de-Control-OCC): Arquitectura React 19 + MapLibre GL a 60 FPS, tokens de diseño, modo Split-Screen sincronizado, inspector vehicular y analítica pedagógica en 4 fases.
-* [**Guía de Ejecución y Reproducibilidad**](Simulador-Guia-Ejecucion): Manual paso a paso con `uv` y `bun`, pipelines de datos (`01`, `02`, `03`), exportador GTFS y suite de pruebas `pytest`.
+* [**Paso a Paso: Iniciar y Ejecutar el Simulador**](Simulador-Guia-Ejecucion): Guía rápida para levantar el Centro de Control OCC web en 30 segundos, controles de reproducción e instrucciones para correr la simulación en consola con `uv`.
 
 ### Desarrollo
 * [**Empezar a Desarrollar**](Desarrollo-Empezando): Configuración del entorno de desarrollo local con `uv` y WSL.
@@ -45,7 +45,8 @@ graph LR
     D --> F["Centro de Control OCC (React + MapLibre 60 FPS)"]
 ```
 
-* **Corredor Modelado:** Eje Troncal Autopista Norte — Avenida Caracas (Sentido Sur $ightarrow$ Norte en franja pico matutina 06:00 a 09:00 AM).
+* **Corredor Modelado:** Eje Troncal Autopista Norte — Avenida Caracas (Sentido Sur $
+ightarrow$ Norte en franja pico matutina 06:00 a 09:00 AM).
 * **Topología:** 17 estaciones consecutivas modeladas con precisión geodésica milimétrica, desde *Calle 45* (nodo sur) hasta *Portal del Norte* (cabecera norte).
 * **Servicios Troncales (6 Rutas Oficiales):** `B13`, `B18`, `B23`, `B27`, `B74` y `B75`.
 * **Demanda Empírica Calibrada:** 44.93 millones de registros del sistema *tullave* (validaciones de entrada y descensos en torniquete) procesados con Apache Arrow y Polars.

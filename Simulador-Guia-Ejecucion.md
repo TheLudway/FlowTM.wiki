@@ -1,237 +1,148 @@
-# 05. Guía de Instalación, Pipelines y Reproducibilidad
+# Guía Paso a Paso: Iniciar y Ejecutar el Simulador FlowTM
 
-Esta guía proporciona los procedimientos detallados para clonar, configurar, ejecutar y validar el Gemelo Digital **FlowTM** de forma completamente reproducible desde cualquier terminal compatible.
-
----
-
-## 1. Requisitos del Sistema y Entorno
-
-Para garantizar un rendimiento óptimo en el procesamiento de datos y la simulación física, se recomienda el siguiente entorno:
-
-| Componente | Requisito Mínimo | Requisito Recomendado |
-| :--- | :--- | :--- |
-| **Sistema Operativo** | Linux (Ubuntu 22.04 LTS) o Windows 10/11 con WSL2 | Ubuntu 24.04 LTS nativo / WSL2 |
-| **Python** | Python 3.12.x | Python 3.12+ gestionado con [`uv`](https://docs.astral.sh/uv/) |
-| **Node / JavaScript** | Node.js 20.x o superior | [`Bun`](https://bun.sh/) 1.1+ (o Node.js 22 LTS con `npm`) |
-| **Memoria RAM** | 4 GB | 8 GB o superior (para operaciones in-memory en Polars) |
-| **Almacenamiento** | 2 GB de espacio libre en disco | SSD con soporte NVMe |
+Esta guía proporciona las instrucciones detalladas para poner en marcha el Gemelo Digital **FlowTM** de TransMilenio, tanto a través de su **Centro de Control de Operaciones (OCC)** interactivo a 60 FPS en el navegador web, como mediante sus pipelines de simulación estocástica y optimización por Inteligencia Artificial en consola.
 
 ---
 
-## 2. Instalación y Configuración del Entorno
+## ⚡ 1. Inicio Rápido: Levantar el Simulador Interactivo OCC (Menos de 1 minuto)
 
-### 2.1. Clonación del Repositorio
-```bash
-git clone https://github.com/KevinAPN/FlowTM.git
-cd FlowTM
-```
-
-### 2.2. Configuración del Backend con `uv` (Recomendado)
-[`uv`](https://docs.astral.sh/uv/) es el gestor de paquetes y entornos virtuales de Python de ultra-alto rendimiento desarrollado en Rust.
+La telemetría precalculada de alta resolución y los datos geoespaciales ya vienen listos en el repositorio. Para abrir la interfaz gráfica interactiva:
 
 ```bash
-# 1. Instalar uv (si no está instalado en el sistema)
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# 2. Sincronizar el entorno virtual e instalar todas las dependencias del proyecto
-uv sync
-
-# 3. Verificar que el entorno virtual está activo y funcional
-uv run python --version
-```
-
-*(Alternativa tradicional con pip)*:
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -e .
-```
-
-### 2.3. Configuración del Frontend con `bun`
-```bash
+# 1. Ubicarse en el directorio del frontend
 cd frontend
+
+# 2. Instalar dependencias (solo la primera vez)
 bun install
+# (o alternativamente si usas npm: npm install)
 
-# O alternativamente con npm:
-# npm install
-
-cd ..
-```
-
----
-
-## 3. Flujo de Ejecución de Pipelines y Simulación
-
-La reproducción completa del Gemelo Digital se estructura en tres scripts secuenciales numerados en la carpeta `scripts/`:
-
-```
-┌─────────────────────────────────┐
-│ 01_preparar_escenario.py       │ ──> Ingesta Big Data TuLlave y GTFS Oficial
-└────────────────┬────────────────┘     Genera Parquets comprimidos ZSTD en data/processed/
-                 ▼
-┌─────────────────────────────────┐
-│ 02_correr_simulador_base.py     │ ──> Ejecuta SimPy sobre Escenario Base (106 buses)
-└────────────────┬────────────────┘     Genera telemetría base en frontend/public/data/
-                 ▼
-┌─────────────────────────────────┐
-│ 03_optimizar_frecuencias.py     │ ──> Agente Racional IA: Recocido Simulado (96 buses)
-└────────────────┬────────────────┘     Genera telemetría opt, kpis_comparativa y frequencies.txt
-                 ▼
-┌─────────────────────────────────┐
-│ frontend/ (Bun Dev)             │ ──> Centro de Control de Operaciones OCC a 60 FPS
-└─────────────────────────────────┘
-```
-
----
-
-### Paso 1: Preparación del Escenario y Limpieza de Datos
-Procesa las validaciones empíricas del sistema de recaudo (*tullave*) y los shapes/estaciones del GTFS oficial de TransMilenio, generando los artefactos Parquet con compresión Zstandard:
-
-```bash
-uv run python scripts/01_preparar_escenario.py
-```
-* **Entradas:** Archivos brutos en `data/raw/` o tablas de demanda histórica.
-* **Salidas generadas:** 
-  * `data/processed/tasas_arribo_15m.parquet` ($\lambda(s, t)$ en ventanas de 15 minutos).
-  * `data/processed/probabilidades_descenso.parquet` (Matriz OD empírica).
-  * `data/processed/estaciones_calibradas.parquet` (Geometrías y nombres normalizados).
-
----
-
-### Paso 2: Ejecución del Simulador en Escenario Base (GTFS Vigente)
-Ejecuta la simulación física de 3 horas de operación continua (06:00 a 09:00 AM) bajo las frecuencias actuales estáticas:
-
-```bash
-uv run python scripts/02_correr_simulador_base.py
-```
-* **Parámetros del escenario:** Frecuencias de despacho según `frequencies.txt` base (consumo total de 106 buses físicos).
-* **Salidas generadas:**
-  * `frontend/public/data/telemetria_base/telemetria_optimizada.parquet` (7,800+ registros de telemetría vehicular continua).
-  * Reporte tabular en consola de tiempo medio de espera, factor de ocupación y colas en andén.
-
----
-
-### Paso 3: Optimización Heurística con el Agente Racional IA
-Ejecuta el algoritmo de Recocido Simulado para maximizar la función de utilidad $U(S)$ bajo la restricción física de flota $B_{\text{total}} \le 106$:
-
-```bash
-uv run python scripts/03_optimizar_frecuencias.py
-```
-* **Proceso de optimización:**
-  * Búsqueda estocástica en $\mathbb{R}^6$ sobre el vector de headways $\mathbf{h}$.
-  * Enfriamiento geométrico con criterio de aceptación Metropolis-Hastings.
-  * Evaluación por simulación estocástica en tiempo real de cada propuesta candidata.
-* **Salidas generadas:**
-  * `frontend/public/data/telemetria_opt/telemetria_optimizada.parquet` (Telemetría de alta resolución del escenario optimizado).
-  * `frontend/public/data/kpis_comparativa.json` (Matriz comparativa de KPIs base vs optimizado para el dashboard de analítica).
-  * `data/processed/frequencies_optimizado.txt` (Archivo GTFS oficial listo para despliegue operacional).
-
----
-
-### Paso 4: Exportación Específica del Estándar GTFS (Opcional)
-Si se desea regenerar o validar únicamente el archivo estándar de frecuencias:
-
-```bash
-uv run python scripts/exportar_gtfs_ia.py
-```
-* Valida la estructura de columnas requerida por MobilityData:
-  `trip_id,start_time,end_time,headway_secs,exact_times`.
-
----
-
-## 4. Puesta en Marcha del Frontend OCC
-
-Una vez generados los datos de telemetría, se inicia el servidor de desarrollo local del Centro de Control:
-
-```bash
-cd frontend
+# 3. Iniciar el servidor local de desarrollo
 bun run dev
+# (o alternativamente con npm: npm run dev)
 ```
 
-La consola mostrará:
+La terminal mostrará:
 ```text
-  VITE v6.x.x  ready in 180 ms
+  VITE v8.x.x  ready in 270 ms
 
   ➜  Local:   http://localhost:5173/
   ➜  Network: use --host to expose
 ```
 
-Abra su navegador web en `http://localhost:5173/`. Desde allí podrá:
-1. Navegar por el corredor Caracas-Autonorte con el visor MapLibre GL a 60 FPS.
-2. Controlar la barra de reproducción temporal (`Play`, `Pausa`, `Velocidad 1x-30x`, `Scrubber`).
-3. Activar el modo de **Pantalla Dividida (Split-Screen)** para contrastar el escenario base contra el optimizado por IA.
-4. Inspeccionar la telemetría vehicular en vivo haciendo clic sobre cualquier bus.
-5. Consultar la pestaña de **Analítica y KPIs** para revisar el reporte pedagógico de 4 fases y descargar el archivo `frequencies.txt`.
+Abra su navegador web en:
+👉 **[http://localhost:5173/](http://localhost:5173/)**
 
 ---
 
-## 5. Ejecución de la Suite de Pruebas Automatizadas
+## 🎮 2. ¿Cómo interactuar y operar el Simulador en la Web?
 
-El proyecto cuenta con una batería de pruebas unitarias y de integración desarrolladas con `pytest`, asegurando que todas las ecuaciones físicas, modelos estocásticos y restricciones de negocio mantengan su integridad:
+Una vez cargada la interfaz en `http://localhost:5173/`, dispones de las siguientes herramientas de control de tráfico:
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                   CENTRO DE CONTROL DE OPERACIONES (OCC)               │
+├────────────────────────────────────────────────────────────────────────┤
+│ [Header] Selector de Rutas (B13..B75) | Split-Screen | Modo Oscuro/Luz │
+├────────────────────────────────────────────────────────────────────────┤
+│ [Mapa WebGL 60 FPS]                                                   │
+│   • 17 Estaciones Troncales con barras de cola de espera Q_s(t)       │
+│   • Buses articulados con vectores de rumbo y aros de ocupación (LF)   │
+│   • Clic en cualquier bus: Despliega Inspector de Telemetría en Vivo   │
+├────────────────────────────────────────────────────────────────────────┤
+│ [Barra Inferior]                                                       │
+│   [▶ Play / ⏸ Pausa]   Velocidad: [1x] [2x] [5x] [10x] [30x]          │
+│   Scrubber Temporal: [ ──────●──────────── ]  06:00:00 → 09:00:00 AM   │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+1. **Iniciar el Movimiento de la Flota:**
+   * Haz clic en el botón verde **Play (▶)** en la barra inferior. Los buses comenzarán a desplazarse por la calzada exclusiva en sentido Sur $ightarrow$ Norte.
+2. **Acelerar la Velocidad de Simulación:**
+   * Haz clic en los botones de multiplicador temporal: `1x` (tiempo real), `2x`, `5x`, `10x` o `30x`.
+   * *Recomendación:* Usa **`10x` o `30x`** para observar rápidamente cómo rota la flota a lo largo de las 3 horas de la franja pico (06:00 a 09:00 AM).
+3. **Navegar en el Tiempo (Scrubber Temporal):**
+   * Arrastra la barra deslizante hacia cualquier minuto de la mañana para auditar instantáneamente el estado del sistema en ese momento exacto.
+4. **Activar la Comparativa en Pantalla Dividida (Split-Screen):**
+   * En la barra superior, haz clic en el botón **Pantalla Dividida (Split)**.
+   * El mapa se dividirá en dos visores con cámaras WebGL sincronizadas:
+     * **Lado Izquierdo:** Escenario Base (GTFS Vigente con 106 buses físicos).
+     * **Lado Derecho:** Escenario Optimizado FlowTM (Agente de IA activo con 96 buses físicos).
+   * Al hacer zoom o paneo en un lado, el otro se moverá simultáneamente.
+5. **Inspeccionar un Bus en Vivo:**
+   * Haz clic sobre cualquier bus en movimiento en el mapa.
+   * Se abrirá el **Inspector Vehicular flotante** mostrando en tiempo real:
+     * Código de ruta y móvil (ej. `BUS-B13-04`).
+     * Velocidad instantánea en km/h.
+     * Pasajeros a bordo y porcentaje de ocupación nominal.
+     * Retardo en andén (*dwell time* según la fórmula TCQSM).
+     * Alerta preventiva de proximidad (*bus bunching*).
+6. **Consultar la Pestaña de Analítica y KPIs:**
+   * En la esquina superior derecha del menú, haz clic en **Analítica y KPIs**.
+   * Podrás recorrer la explicación pedagógica en 4 fases, ver las tablas comparativas de ahorro de flota y **descargar directamente el archivo oficial `frequencies.txt`** generado por el optimizador.
+
+---
+
+## ⚙️ 3. Ejecutar la Simulación Físico-Estocástica por Consola (Backend con `uv`)
+
+Si deseas regenerar los datos, ejecutar nuevas simulaciones estocásticas con SimPy o recalibrar la IA desde la terminal:
+
+### Paso 1: Simulación del Escenario Base (GTFS Vigente)
+Ejecuta la simulación física de 3 horas continuas bajo las frecuencias actuales (consumo de 106 buses físicos):
+
+```bash
+uv run python scripts/02_correr_simulador_base.py
+```
+* **Qué hace:** Simula el proceso de llegadas de Poisson NHPP en las 17 estaciones, la acumulación de colas y el abordaje de pasajeros en las 6 rutas.
+* **Salida:** Imprime en consola las métricas de espera y ocupación base, y genera el archivo de telemetría continua en `data/scenarios/piloto/telemetria_base/`.
+
+### Paso 2: Optimización Heurística con el Agente de IA
+Ejecuta el algoritmo de Recocido Simulado para buscar la mejor asignación de frecuencias respetando la cota máxima de 106 buses:
+
+```bash
+uv run python scripts/03_optimizar_frecuencias.py
+```
+* **Qué hace:** Evalúa iterativamente el espacio de frecuencias $\mathbb{R}^6$ mediante la función de utilidad multi-criterio $U(S)$, reduciendo la flota requerida a 96 buses físicos (-10 buses liberados).
+* **Salida:** Genera el log de optimización, el archivo `frequencies.txt` y la telemetría optimizada en `data/scenarios/piloto/telemetria_opt/`.
+
+### Paso 3: Empaquetar y Exportar la Telemetría al Frontend
+Transfiere y normaliza los resultados para que el visor web cargue las nuevas trayectorias:
+
+```bash
+uv run python scripts/export_frontend_data.py
+```
+* **Salida:** Actualiza los archivos JSON en `frontend/public/data/` (`bus_trajectories.json`, `station_queues.json`, `summary.json`, etc.).
+
+---
+
+## 🧪 4. Ejecución de la Suite de Pruebas Automatizadas
+
+Para validar que todos los modelos físicos, ecuaciones matemáticas y restricciones de flota funcionen correctamente:
 
 ```bash
 uv run pytest tests -v
 ```
 
-### Cobertura de las Pruebas
-* `test_models.py`: Validación de tipos de datos, dataclasses de dominio y cálculo de factores de ocupación vehicular.
-* `test_poisson.py`: Verificación estadística del proceso de Poisson no homogéneo (generación de intervalos $\Delta t$ con la transformada inversa).
-* `test_dwell_time.py`: Comprobación del modelo TCQSM de dwell time (tiempos mínimos de apertura de puertas y tasa de abordaje de 1.2 s/pax).
-* `test_simulated_annealing.py`: Verificación de la convergencia del algoritmo heurístico y respeto estricto de la cota $B \le 106$.
-* `test_gtfs_exporter.py`: Validación sintáctica del formato GTFS exportado contra las especificaciones internacionales.
-
-Resultado esperado:
+Resultado esperado (10/10 pruebas pasando):
 ```text
-======================== 10 passed in 0.45s =========================
+tests/test_corridor_simulation.py::test_dwell_time_bounds PASSED         [ 10%]
+tests/test_corridor_simulation.py::test_station_queue_and_boarding PASSED [ 20%]
+tests/test_corridor_simulation.py::test_schedule_state_neighbor_generation PASSED [ 30%]
+tests/test_corridor_simulation.py::test_corridor_simulation_6_routes PASSED [ 40%]
+tests/test_occ_dashboard.py::test_aggregate_station_incidents PASSED     [ 50%]
+tests/test_occ_dashboard.py::test_aggregate_bus_incidents PASSED         [ 60%]
+tests/test_optimization_agent.py::test_schedule_state_fleet_constraint PASSED [ 70%]
+tests/test_optimization_agent.py::test_neighbor_preserves_fleet_feasibility PASSED [ 80%]
+tests/test_optimization_agent.py::test_multicriteria_utility_function PASSED [ 90%]
+tests/test_optimization_agent.py::test_gtfs_exporter PASSED              [100%]
+
+============================== 10 passed in 0.47s ==============================
 ```
 
 ---
 
-## 6. Estructura de Directorios del Repositorio
+## 📋 5. Requisitos del Sistema
 
-```text
-FlowTM/
-├── data/
-│   ├── processed/                   # Datasets procesados en formato Parquet ZSTD
-│   │   ├── estaciones_calibradas.parquet
-│   │   ├── probabilidades_descenso.parquet
-│   │   ├── tasas_arribo_15m.parquet
-│   │   └── frequencies_optimizado.txt
-│   └── raw/                         # Archivos fuente GTFS y validaciones TuLlave
-├── docs/
-│   └── wiki/                        # Documentación académica oficial para GitHub Wiki
-│       ├── Home.md                  # Portada y ficha técnica
-│       ├── 01-Fundamentacion-Matematica-y-Modelado-Fisico.md
-│       ├── 02-Arquitectura-de-Software-y-Patrones.md
-│       ├── 03-Agente-IA-y-Optimizacion-Heuristica.md
-│       ├── 04-Centro-de-Control-OCC-y-Frontend-Web.md
-│       ├── 05-Guia-de-Instalacion-y-Reproducibilidad.md
-│       ├── _Sidebar.md              # Menú lateral para la Wiki de GitHub
-│       └── _Footer.md               # Pie de página y créditos
-├── frontend/                        # Interfaz gráfica React 19 + MapLibre GL
-│   ├── public/
-│   │   └── data/                    # Telemetría Parquet consumida por la app web
-│   │       ├── telemetria_base/
-│   │       ├── telemetria_opt/
-│   │       └── kpis_comparativa.json
-│   ├── src/
-│   │   ├── components/              # Header, MapViewport, InspectorModal, KpiPanel, etc.
-│   │   ├── App.tsx                  # Orquestador del estado y vistas
-│   │   └── App.css                  # Sistema de diseño con tokens CSS HSL
-│   ├── package.json
-│   └── vite.config.ts
-├── scripts/                         # Pipelines de datos, simulación y optimización
-│   ├── 01_preparar_escenario.py
-│   ├── 02_correr_simulador_base.py
-│   ├── 03_optimizar_frecuencias.py
-│   └── exportar_gtfs_ia.py
-├── src/
-│   └── flowtm/                      # Paquete Python del núcleo (Clean Architecture)
-│       ├── domain/                  # Entidades puras (models, state)
-│       ├── simulation/              # Motor SimPy (engine, collector, dwell_time)
-│       ├── optimization/            # IA Heurística (simulated_annealing, utility)
-│       └── infrastructure/          # Repositorios y exportadores GTFS
-├── tests/                           # Suite de pruebas automatizadas con pytest
-├── pyproject.toml                   # Especificación de dependencias del proyecto (uv/pip)
-└── README.md                        # Presentación principal del repositorio en GitHub
-```
+* **Python:** 3.12+ gestionado con [`uv`](https://docs.astral.sh/uv/).
+* **JavaScript / Node:** [`Bun`](https://bun.sh/) 1.1+ (o Node.js 20+ con `npm`).
+* **Sistema Operativo:** Linux (Ubuntu / Debian) o Windows 10/11 con WSL2.
+* **Memoria RAM:** 4 GB mínimo (8 GB recomendado).

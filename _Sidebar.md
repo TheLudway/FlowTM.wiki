@@ -10,9 +10,9 @@
 
 ## Inteligencia Artificial & Simulación
 
+* [Paso a Paso: Iniciar el Simulador](Simulador-Guia-Ejecucion)
 * [Agente Racional y Optimización Heurística](Agente-IA-Optimizacion)
 * [Centro de Control de Operaciones (OCC)](Centro-de-Control-OCC)
-* [Guía de Ejecución y Reproducibilidad](Simulador-Guia-Ejecucion)
 
 ## Desarrollo
 
