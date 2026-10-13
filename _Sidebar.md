@@ -4,14 +4,20 @@
 
 ## Proyecto
 
-* [Resumen del Proyecto](Proyecto-Resumen)
-* [Arquitectura](Arquitectura)
+* [Información General y Modelado Físico](Info-General)
+* [Arquitectura de Software](Arquitectura)
 * [Estructura del Repositorio](Estructura-Repo)
+
+## Inteligencia Artificial & Simulación
+
+* [Agente Racional y Optimización Heurística](Agente-IA-Optimizacion)
+* [Centro de Control de Operaciones (OCC)](Centro-de-Control-OCC)
+* [Guía de Ejecución y Reproducibilidad](Simulador-Guia-Ejecucion)
 
 ## Desarrollo
 
 * [Empezando](Desarrollo-Empezando)
-* [Flujo de Trabajo](Desarrollo-Flujo-Trabajo)
+* [Flujo de Trabajo](Desarrollo-Flujo-De-Trabajo)
 * [Git](Desarrollo-Git)
 * [Pull Requests](Desarrollo-Pull-Requests)
 
