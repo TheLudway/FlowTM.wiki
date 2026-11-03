@@ -74,7 +74,7 @@ Permite a los operadores navegar con precisión por las 3 horas de simulación m
 
 ### 4.1. Vista Individual de Centro de Control (Single View)
 Es la disposición estándar de monitoreo. Incluye:
-* **Lienzo Cartográfico Central:** Visualiza las 17 estaciones troncales de la Autopista Norte y Caracas con marcadores codificados por color según la cola acumulada $Q_s(t)$.
+* **Lienzo Cartográfico Central:** Visualiza las 19 estaciones del corredor Portal Norte → Marly con marcadores codificados por color según la cola acumulada $Q_s(t)$.
 * **Buses en Tránsito:** Cada bus se renderiza como un vector direccional apuntando hacia su rumbo geodésico, con el color de su ruta respectiva y un aro luminoso perimetral cuyo grosor indica el factor de ocupación a bordo ($LF$).
 * **Panel de KPIs Flotante (`KpiPanel.tsx`):** Tarjetas Bento flotantes en la esquina superior izquierda con lectura en tiempo real de:
   * Tiempo medio de espera en andén ($\bar{W}$).
@@ -92,7 +92,7 @@ Permite realizar una **auditoría visual y comparativa directa entre dos realida
 │ ┌───────────────────────────────────┐ │ ┌───────────────────────────────────┐ │
 │ │ MapLibre Viewport A               │ │ │ MapLibre Viewport B               │ │
 │ │ • Frecuencias estáticas           │ │ │ • Frecuencias optimizadas por IA  │ │
-│ │ • 106 buses físicos requeridos    │ │ │ • 96 buses físicos (-10 flota)    │ │
+│ │ • 18 servicios GTFS, 244 buses    │ │ │ • 6 rutas reprogramadas, 243 buses│ │
 │ │ • Mayor acumulación en Calle 45   │ │ │ • Flujo uniforme y sin colapso    │ │
 │ └───────────────────────────────────┘ │ └───────────────────────────────────┘ │
 └───────────────────────────────────────┴───────────────────────────────────────┘
@@ -136,11 +136,22 @@ FASE 2: Comparativa Visual Split-Screen en Tiempo Real
   └─ Panel interactivo que invita al usuario a observar la sincronización de flotas.
   ▼
 FASE 3: Evaluación del Agente Racional IA (Recocido Simulado & Utilidad U(S))
-  └─ Métricas consolidadas: ΔU = +0.0734, -5.17% espera, 96 buses vs 106 cota dura.
+  └─ Validación fuera de muestra (30 semillas) y experimento de algoritmos, leídos de los JSON exportados.
   ▼
 FASE 4: Exportación de la Solución Óptima (frequencies.txt GTFS)
   └─ Botón de descarga directa con validación de hash y tabla de headways por ruta.
 ```
 
 ### Tabla de Despachos vs. Flota Física en la UI
-La interfaz analítica incorpora una tarjeta explicativa interactiva que resuelve formalmente la relación entre despachos (347) y flota (96 buses), desglosando la rotación de ciclo ($T_{\text{ciclo}} \approx 40$ min, ~3.6 viajes por bus en la ventana de 3 horas), asegurando que cualquier evaluador comprenda con total claridad la viabilidad física del modelo.
+Todas las cifras de la analítica se leen de los JSON exportados (`ai_optimization_log.json`, `summary*.json`, `comparacion_algoritmos.json`). La matriz de metas usa la validación fuera de muestra: una meta solo se marca como cumplida si la mejora es estadísticamente significativa. Si falta un dato se muestra «—» en lugar de un valor inventado.
+
+---
+
+## 7. Laboratorio IA
+
+Tercera pestaña del OCC (`AgentLab.tsx`). Envía los parámetros del agente a `POST /api/agente` y escucha `GET /api/agente/{id}/eventos` (Server-Sent Events):
+
+* **Controles:** algoritmo, presupuesto, semillas por evaluación, paso, semilla de búsqueda, cota de flota $B_{\max}$ y pesos de $U(S)$ (normalizados a 100%).
+* **En vivo:** progreso (horarios y simulaciones), curva de utilidad del estado actual y de la mejor encontrada, puntos aceptados/rechazados, temperatura e intervalos por ruta frente a la operación actual.
+* **Resultado:** validación con 10 semillas nuevas (diferencia pareada, IC 95%, semillas ganadas) para utilidad, espera, sobrecupo, varados y transportados.
+* **Ver en el mapa comparativo:** reemplaza el escenario optimizado del mapa por la telemetría del horario encontrado y activa la pantalla dividida.

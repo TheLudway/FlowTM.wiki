@@ -56,7 +56,7 @@ Una vez cargada la interfaz en `http://localhost:5173/`, dispones de las siguien
 ```
 
 1. **Iniciar el Movimiento de la Flota:**
-   * Haz clic en el botón verde **Play (▶)** en la barra inferior. Los buses comenzarán a desplazarse por la calzada exclusiva en sentido Sur $ightarrow$ Norte.
+   * Haz clic en el botón verde **Play (▶)** en la barra inferior. Los buses comenzarán a desplazarse por la calzada exclusiva en sentido Sur $\rightarrow$ Norte.
 2. **Acelerar la Velocidad de Simulación:**
    * Haz clic en los botones de multiplicador temporal: `1x` (tiempo real), `2x`, `5x`, `10x` o `30x`.
    * *Recomendación:* Usa **`10x` o `30x`** para observar rápidamente cómo rota la flota a lo largo de las 3 horas de la franja pico (06:00 a 09:00 AM).
@@ -65,8 +65,8 @@ Una vez cargada la interfaz en `http://localhost:5173/`, dispones de las siguien
 4. **Activar la Comparativa en Pantalla Dividida (Split-Screen):**
    * En la barra superior, haz clic en el botón **Pantalla Dividida (Split)**.
    * El mapa se dividirá en dos visores con cámaras WebGL sincronizadas:
-     * **Lado Izquierdo:** Escenario Base (GTFS Vigente con 106 buses físicos).
-     * **Lado Derecho:** Escenario Optimizado FlowTM (Agente de IA activo con 96 buses físicos).
+     * **Lado Izquierdo:** Operación actual (frecuencias GTFS, 244 buses en las rutas optimizables).
+     * **Lado Derecho:** Horario del agente FlowTM (o el último resultado cargado desde el Laboratorio IA).
    * Al hacer zoom o paneo en un lado, el otro se moverá simultáneamente.
 5. **Inspeccionar un Bus en Vivo:**
    * Haz clic sobre cualquier bus en movimiento en el mapa.
@@ -82,65 +82,59 @@ Una vez cargada la interfaz en `http://localhost:5173/`, dispones de las siguien
 
 ---
 
-## ⚙️ 3. Ejecutar la Simulación Físico-Estocástica por Consola (Backend con `uv`)
+## 🧠 3. Laboratorio IA (agente en vivo)
 
-Si deseas regenerar los datos, ejecutar nuevas simulaciones estocásticas con SimPy o recalibrar la IA desde la terminal:
-
-### Paso 1: Simulación del Escenario Base (GTFS Vigente)
-Ejecuta la simulación física de 3 horas continuas bajo las frecuencias actuales (consumo de 106 buses físicos):
+El laboratorio necesita la API del agente en otra terminal:
 
 ```bash
+uv run uvicorn flowtm.api.app:app --port 8000
+```
+
+En la pestaña **Laboratorio IA** del OCC:
+1. Elija el algoritmo (recocido simulado, hill climbing o búsqueda aleatoria), el presupuesto de horarios, las semillas por evaluación, el paso y la cota de flota $B_{\max}$.
+2. Ajuste los pesos de $U(S)$ (espera, sobrecupo, varados, flota).
+3. Pulse **Ejecutar agente**: la convergencia y los intervalos por ruta se actualizan con cada iteración.
+4. Revise la validación con 10 semillas nuevas (verde/rojo = diferencia significativa) y pulse **Ver en el mapa comparativo** para reproducir el horario encontrado frente a la operación actual.
+
+---
+
+## ⚙️ 4. Pipeline por Consola (`uv`)
+
+```bash
+# 1. Escenario desde el GTFS y el recaudo limpio (topología, servicios, demanda, cota de flota)
+uv run python scripts/01_preparar_escenario.py
+
+# 2. Operación actual (frecuencias GTFS)
 uv run python scripts/02_correr_simulador_base.py
-```
-* **Qué hace:** Simula el proceso de llegadas de Poisson NHPP en las 17 estaciones, la acumulación de colas y el abordaje de pasajeros en las 6 rutas.
-* **Salida:** Imprime en consola las métricas de espera y ocupación base, y genera el archivo de telemetría continua en `data/scenarios/piloto/telemetria_base/`.
 
-### Paso 2: Optimización Heurística con el Agente de IA
-Ejecuta el algoritmo de Recocido Simulado para buscar la mejor asignación de frecuencias respetando la cota máxima de 106 buses:
-
-```bash
+# 3. Agente: recocido simulado (150 horarios x 5 semillas) + validación con 30 semillas nuevas (~80 s)
 uv run python scripts/03_optimizar_frecuencias.py
-```
-* **Qué hace:** Evalúa iterativamente el espacio de frecuencias $\mathbb{R}^6$ mediante la función de utilidad multi-criterio $U(S)$, reduciendo la flota requerida a 96 buses físicos (-10 buses liberados).
-* **Salida:** Genera el log de optimización, el archivo `frequencies.txt` y la telemetría optimizada en `data/scenarios/piloto/telemetria_opt/`.
 
-### Paso 3: Empaquetar y Exportar la Telemetría al Frontend
-Transfiere y normaliza los resultados para que el visor web cargue las nuevas trayectorias:
-
-```bash
+# 4. Exportar telemetría y resultados a frontend/public/data
 uv run python scripts/export_frontend_data.py
+
+# Opcional: Monte Carlo del horario y experimento de algoritmos (~10 min)
+uv run python scripts/04_validar_robustez.py
+uv run python scripts/05_comparar_algoritmos.py
 ```
-* **Salida:** Actualiza los archivos JSON en `frontend/public/data/` (`bus_trajectories.json`, `station_queues.json`, `summary.json`, etc.).
+
+* **01** escribe en `data/scenarios/piloto/` las estaciones, la demanda, los pesos de destino, los 18 servicios del corredor y `escenario.json` (metadatos, supuestos y validación de la flota).
+* **03** escribe `telemetria_opt/ai_optimization_log.json` (configuración, historial, validación fuera de muestra) y `frequencies.txt`.
+* **05** escribe `comparacion_algoritmos.json`, que la vista de Analítica muestra.
 
 ---
 
-## 🧪 4. Ejecución de la Suite de Pruebas Automatizadas
-
-Para validar que todos los modelos físicos, ecuaciones matemáticas y restricciones de flota funcionen correctamente:
+## 🧪 5. Pruebas Automatizadas
 
 ```bash
-uv run pytest tests -v
+uv run pytest tests -q
 ```
 
-Resultado esperado (10/10 pruebas pasando):
-```text
-tests/test_corridor_simulation.py::test_dwell_time_bounds PASSED         [ 10%]
-tests/test_corridor_simulation.py::test_station_queue_and_boarding PASSED [ 20%]
-tests/test_corridor_simulation.py::test_schedule_state_neighbor_generation PASSED [ 30%]
-tests/test_corridor_simulation.py::test_corridor_simulation_6_routes PASSED [ 40%]
-tests/test_occ_dashboard.py::test_aggregate_station_incidents PASSED     [ 50%]
-tests/test_occ_dashboard.py::test_aggregate_bus_incidents PASSED         [ 60%]
-tests/test_optimization_agent.py::test_schedule_state_fleet_constraint PASSED [ 70%]
-tests/test_optimization_agent.py::test_neighbor_preserves_fleet_feasibility PASSED [ 80%]
-tests/test_optimization_agent.py::test_multicriteria_utility_function PASSED [ 90%]
-tests/test_optimization_agent.py::test_gtfs_exporter PASSED              [100%]
-
-============================== 10 passed in 0.47s ==============================
-```
+La suite (42 pruebas) cubre la extracción del GTFS con un feed sintético, el motor (flota física, expresos, reproducibilidad), el evaluador multi-semilla, los tres algoritmos, la validación fuera de muestra y la API con eventos en vivo. Usa un escenario sintético, así que no depende de los datos locales.
 
 ---
 
-## 📋 5. Requisitos del Sistema
+## 📋 6. Requisitos del Sistema
 
 * **Python:** 3.12+ gestionado con [`uv`](https://docs.astral.sh/uv/).
 * **JavaScript / Node:** [`Bun`](https://bun.sh/) 1.1+ (o Node.js 20+ con `npm`).

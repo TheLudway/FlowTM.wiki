@@ -55,18 +55,21 @@ Donde $N_{\text{pax}}$ es el volumen total de pasajeros arribados durante la ven
 
 ---
 
-## 3. Matriz Origen-Destino: Inferencia Empírica de Atracción
+## 3. Demanda por Sentido y Destino: Modelo Gravitacional
 
-### La Ecuación
+El recaudo troncal registra la **entrada** de cada viaje (validaciones) pero no su salida individual; las **salidas** solo se conocen como conteos por estación. Por eso el destino se infiere con un modelo gravitacional sobre las salidas observadas en el pico AM ($S_j$, promedio de días hábiles).
 
-$$P(\text{descenso en estación } j \mid \text{ascenso en } i) = \frac{\text{Salidas}_j}{\sum_{k > i} \text{Salidas}_k}$$
+**Reparto por sentido.** De las validaciones en la estación $i$, la fracción que viaja hacia el sur es
 
-* **Donde:**
-  * $P(j \mid i)$: Probabilidad condicional de que un usuario que abordó en la estación $i$ elija descender en la estación $j$ ubicada aguas abajo ($j > i$).
-  * $\text{Salidas}_j$: Volumen histórico de descensos registrado en los torniquetes externos de la estación $j$ (*tap-out*).
+$$c_i^{\text{sur}} = \frac{\sum_{j > i} S_j + S_{\text{SUR}}}{\sum_{j > i} S_j + S_{\text{SUR}} + \sum_{j < i} S_j + S_{\text{NORTE}}}$$
 
-### Justificación Física
-Los buses troncales de TransMilenio no disponen de torniquetes de desabordaje a bordo. Por tanto, se asume que una estación aguas abajo atrae descensos de forma directamente proporcional a su volumen empírico de salidas netas observadas en infraestructura.
+donde $S_{\text{SUR}}$ ($S_{\text{NORTE}}$) son las salidas AM en las estaciones que los servicios del corredor visitan después de salir de él hacia el sur (norte), tomadas del GTFS. La tasa de llegadas simulada es $\lambda_i^{\text{sur}}(t) = c_i^{\text{sur}} \cdot \lambda_i(t)$.
+
+**Destino.** Un pasajero que entra en $i$ elige su destino entre las estaciones aguas abajo y el sumidero **SUR** (viajes que continúan más allá de Marly):
+
+$$P(j \mid i) = \frac{S_j}{\sum_{k > i} S_k + S_{\text{SUR}}}$$
+
+Solo puede abordar un bus cuyo patrón de paradas (GTFS) sirve su destino, de modo que los expresos no recogen pasajeros hacia estaciones intermedias.
 
 ---
 
@@ -101,25 +104,19 @@ $$T_{\text{dwell}} = t_{\text{puertas}} + \max(\beta_{\text{sub}} \cdot P_{\text
   * $\epsilon \sim \mathcal{N}(0, \sigma^2)$: Ruido estocástico por fricción de pasajeros.
 
 ### Justificación Física
-La detención de un bus no es constante. Modela la ocupación de las bahías físicas de parada (`simpy.Resource(capacity=2)`). Si un abordaje masivo satura la plataforma, el vehículo retiene la bahía, forzando al bus que viene detrás a esperar en fila sobre el carril exclusivo (*Bus Bunching*).
+La detención de un bus no es constante. Cada estación tiene tantas bahías (`simpy.Resource`) como vagones registra la infraestructura troncal oficial (o plataformas GTFS en los portales). Si un abordaje masivo satura la plataforma, el vehículo retiene la bahía, forzando al bus que viene detrás a esperar en fila sobre el carril exclusivo (*Bus Bunching*).
 
 ---
 
-## 6. Cinemática Geodésica Inter-Estación (Haversine)
+## 6. Tiempos de Recorrido entre Estaciones (GTFS)
 
-### La Ecuación
+El tiempo de recorrido de cada tramo $i \to i+1$ es la **mediana de los tiempos programados en el GTFS** (`stop_times`) de los viajes que paran en ambas estaciones, menos el tiempo mínimo de parada que el simulador ya modela explícitamente (12 s):
 
-$$a = \sin^2\left(\frac{\Delta \phi}{2}\right) + \cos(\phi_1)\cos(\phi_2)\sin^2\left(\frac{\Delta \lambda}{2}\right)$$
+$$\Delta t_{\text{viaje}}(i, i+1) = \max\Big(\frac{d(i, i+1)}{v_{\text{libre}}},\; \operatorname{mediana}_{\text{GTFS}}(t_{i+1}^{\text{llegada}} - t_i^{\text{salida}}) - 12\text{ s}\Big)$$
 
-$$d(i, i+1) = 2 R \cdot \operatorname{atan2}(\sqrt{a}, \; \sqrt{1 - a})$$
-
-$$\Delta t_{\text{viaje}} = \frac{d(i, i+1)}{v_{\text{comercial}}} + t_{\text{demora}}$$
-
-* **Donde:**
-  * $R = 6.371.000\text{ m}$: Radio medio de la Tierra.
-  * $\phi_1, \phi_2$ y $\lambda_1, \lambda_2$: Coordenadas geodésicas oficiales de las estaciones.
-  * $v_{\text{comercial}} = 6.11\text{ m/s}$ ($22\text{ km/h}$): Velocidad de crucero en carril exclusivo.
-  * $t_{\text{demora}} = 15.0\text{ s}$: Penalización por aceleración, desaceleración e intersecciones semafóricas.
+* $d(i, i+1)$: distancia Haversine entre estaciones ($R = 6.371.000$ m).
+* $v_{\text{libre}} = 6.11$ m/s (22 km/h): cota inferior y respaldo cuando un tramo no tiene muestras en el GTFS.
+* El corredor completo toma ~40 min; el tramo de la Caracas es más lento que el de la Autopista Norte.
 
 ---
 
@@ -136,18 +133,12 @@ FlowTM captura esta no linealidad permitiendo evaluar estrategias de mitigación
 
 ---
 
-## 8. Dinámica de Flota Cíclica y Ley de Conservación ($B_r = \lceil T_r / h_r \rceil$)
+## 8. Flota Física y Ley de Little
 
-### Conservación de Flota por Servicio
-Para una ruta $r$ con un tiempo promedio de viaje ida y vuelta (tiempo de ciclo) $T_r$ y un intervalo entre despachos sucesivos $h_r$, el número de vehículos físicos requeridos para operar el servicio sin huecos temporales es:
+Cada ruta optimizable necesita, por sentido, los vehículos en servicio más los que esperan en regulación:
 
-$$B_r = \left\lceil \frac{T_r}{h_r} \right\rceil$$
+$$B_r(h_r) = \left\lceil \frac{T_r^{\text{ida}} + L}{h_r} \right\rceil + \left\lceil \frac{T_r^{\text{regreso}} + L}{h_r^{\text{regreso}}} \right\rceil$$
 
-### Flota Total del Corredor
-$$B_{\text{total}} = \sum_{r=1}^{6} B_r = \sum_{r=1}^{6} \left\lceil \frac{T_r}{h_r} \right\rceil \le 106$$
+con duraciones y frecuencias del pico AM tomadas del GTFS y $L = 5$ min por cabecera. Con las frecuencias actuales, $B_{\max} = \sum_r B_r = 244$ buses; el conteo directo en el GTFS da 243 buses en viaje en el instante pico (+ ~13 en regulación).
 
-### Relación entre Despachos Totales (347) y Flota Física (96 buses)
-Durante la ventana de simulación pico matutina de 3 horas (180 minutos):
-* Cada bus físico completa múltiples ciclos continuos ($T_{\text{ciclo}} \approx 35 - 45$ min).
-* Promedio de rotaciones por bus: $\frac{180 \text{ min}}{T_{\text{promedio}}} \approx 3.61 \text{ viajes/bus}$.
-* Total de despachos acumulados: $96 \text{ buses} \times 3.61 \approx 347 \text{ despachos}$.
+En el simulador, cada ruta opera con esos buses físicos en circuito cerrado (ida + regreso + regulación). Si un bus no ha vuelto a cabecera a la hora programada, la salida se retrasa (`avg_dispatch_delay_min`), de modo que la escasez de flota aparece en los indicadores en lugar de quedar oculta en una fórmula.

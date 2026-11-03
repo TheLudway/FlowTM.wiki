@@ -26,7 +26,7 @@ El sistema se estructura en capas desacopladas con dependencias unidireccionales
 └──────────────────────────────┬──────────────────────────────┘
                                │ alimentado por
 ┌──────────────────────────────▼──────────────────────────────┐
-│           INFRASTRUCTURE (ParquetDataRepository / Polars)   │
+│           INFRASTRUCTURE (GTFS Exporter / Parquet / Polars)  │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -39,33 +39,30 @@ El paquete `flowtm.domain` contiene modelos puros de negocio (dataclasses inmuta
 
 ```text
 src/flowtm/
-├── domain/                          # Entidades de dominio puras
+├── domain/
 │   ├── models.py                    # Passenger, Station, Bus, SimulationResult
-│   └── state.py                     # ScheduleState (Vector H de frecuencias)
-├── simulation/                      # Motor estocástico por eventos discretos
-│   ├── engine.py                    # CorridorSimulator (Orquestador SimPy)
+│   └── state.py                     # ScheduleState: flota por sentido, vecindario
+├── simulation/
+│   ├── scenario.py                  # CorridorScenario (servicios, cota, demanda)
+│   ├── engine.py                    # CorridorSimulator (SimPy, flota física)
 │   ├── collector.py                 # SimulationCollector (Patrón Observer)
-│   └── dwell_time.py                # Modelo dinámico TCQSM de dwell time
-├── optimization/                    # Inteligencia Artificial y Optimización
-│   ├── simulated_annealing.py       # SimulatedAnnealingOptimizer (Recocido Simulado)
-│   └── utility.py                   # UtilityCalculator (Función multicriterio U(S))
-├── infrastructure/                  # Persistencia, exportación y repositorios
-│   ├── gtfs_exporter.py             # Exportador de frecuencias estándar GTFS
-│   └── repositories/
-│       └── data_repository.py       # DataRepository / ParquetDataRepository
-└── presentation/                    # Interfaces de usuario y visualización
-    └── dashboard/
-        └── app.py                   # Prototipo analítico en Streamlit (legacy)
+│   └── dwell_time.py                # Tiempo de parada TCQSM
+├── optimization/
+│   ├── utility.py                   # UtilityCalculator U(S)
+│   ├── evaluator.py                 # Utilidad esperada multi-semilla, validación
+│   ├── search.py                    # Aleatoria, hill climbing, recocido simulado
+│   └── simulated_annealing.py       # SimulatedAnnealingOptimizer (wrapper)
+├── infrastructure/
+│   ├── gtfs_corridor.py             # Oferta del corredor desde el GTFS
+│   ├── gtfs_exporter.py             # frequencies.txt
+│   └── frontend_payload.py          # Contratos JSON del OCC
+└── api/
+    └── app.py                       # FastAPI + SSE (Laboratorio IA)
 ```
 
 ---
 
 ## 3. Patrones de Diseño Implementados
-
-### A. Repository Pattern (Patrón Repositorio)
-* **Ubicación:** `src/flowtm/infrastructure/repositories/data_repository.py`.
-* **Propósito:** Abstrae la lectura física de archivos Parquet comprimidos con Zstandard (ZSTD).
-* **Beneficio:** Ni el simulador ni la interfaz interactúan con rutas de archivos directas; consumen la interfaz abstracta `DataRepository`.
 
 ### B. Observer Pattern (Patrón Observador)
 * **Ubicación:** `src/flowtm/simulation/collector.py` (`SimulationCollector`).
@@ -83,7 +80,7 @@ src/flowtm/
 * **Propósito:** Intercambiar de forma transparente la política de despacho evaluada: despacho estático (GTFS vigente) o despacho adaptativo guiado por el vector óptimo $\mathbf{h}^*$ del agente.
 
 ### E. Resource Pooling (Gestión Concurrente de Bahías)
-* **Ubicación:** Bahías físicas de parada modeladas con `simpy.Resource(env, capacity=2)` en cada estación.
+* **Ubicación:** Bahías físicas por estación (`simpy.Resource`) con la capacidad de vagones de la infraestructura troncal oficial; la flota física de cada ruta es un `simpy.Store` de vehículos en circuito cerrado.
 * **Propósito:** Reproducir fielmente la capacidad física de las estaciones de TransMilenio (máximo 2 buses articulados en plataforma simultáneamente).
 * **Beneficio:** Modela fenómenos reales de congestión y colas de buses en fila india (*Bus Bunching*).
 
@@ -95,4 +92,5 @@ Siguiendo la hoja de ruta del proyecto (Issue #19: *"Migración de interfaz grá
 
 * **Rendimiento Gráfico:** 60 FPS sostenidos renderizando shaders WebGL vectoriales frente a los re-renders pesados de Streamlit.
 * **Telemetría Bidireccional:** Visualización en pantalla dividida (*Split-Screen*) sincronizada espacial y temporalmente.
-* **Desacoplamiento Estricto:** El frontend consume directamente contratos de datos en Apache Parquet y JSON generados por el pipeline de simulación.
+* **Desacoplamiento:** El mapa y la analítica consumen JSON estáticos en `frontend/public/data/` (generados por `scripts/export_frontend_data.py`); el Laboratorio IA usa la API (`/api/*`, proxy de Vite) para ejecutar el agente en vivo. Ambos usan los mismos contratos (`frontend_payload.py`).
+* **Retiro del prototipo Streamlit:** El dashboard legacy (`presentation/dashboard/app.py`) y su repositorio pandas (`ParquetDataRepository`) se eliminaron; el OCC React es la única capa de presentación.

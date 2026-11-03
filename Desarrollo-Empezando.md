@@ -54,10 +54,10 @@ Para ver la guía completa de interacción con el visor web, consulta:
 Si deseas correr el motor físico estocástico o el optimizador de frecuencias desde la terminal:
 
 ```bash
-# 1. Simulación del Escenario Base (106 buses, 3 horas)
+# 1. Simulación de la operación actual (frecuencias GTFS, 3 horas)
 uv run python scripts/02_correr_simulador_base.py
 
-# 2. Optimización con Inteligencia Artificial (Recocido Simulado, 96 buses)
+# 2. Agente racional (recocido simulado) + validación fuera de muestra
 uv run python scripts/03_optimizar_frecuencias.py
 
 # 3. Exportar resultados al visor web

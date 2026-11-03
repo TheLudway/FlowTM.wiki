@@ -8,11 +8,11 @@ Bienvenido a la **Wiki Oficial de FlowTM** (*Flow TransMilenio*), un Gemelo Digi
 
 ### Proyecto
 * [**Información General y Modelado Físico**](Info-General): Los 8 modelos analíticos acoplados en SimPy (Poisson NHPP, colas $Q(t)$, TCQSM dwell time, cinemática Haversine, bunching y ley de flota).
-* [**Arquitectura de Software y Patrones de Diseño**](Arquitectura): Clean Architecture Hexagonal, patrones GoF (Repository, Observer, Strategy, State), in-memory con Polars/Arrow y desacoplamiento frontend.
+* [**Arquitectura de Software y Patrones de Diseño**](Arquitectura): Clean Architecture Hexagonal, patrones GoF (Observer, Strategy, State), in-memory con Polars/Arrow y desacoplamiento frontend.
 * [**Estructura del Repositorio**](Estructura-Repo): Árbol de directorios y organización del código fuente.
 
 ### Inteligencia Artificial & Simulación
-* [**Agente Racional y Optimización Heurística**](Agente-IA-Optimizacion): Formulación PEAS (Avance II), función de utilidad $U(S)$, cota dura $\le 106$ buses, Recocido Simulado en $\mathbb{R}^6$ y matriz de cumplimiento de metas.
+* [**Agente Racional y Optimización Heurística**](Agente-IA-Optimizacion): Formulación PEAS, utilidad esperada $U(S)$, cota de flota por sentido, recocido simulado calibrado, comparación de algoritmos y validación fuera de muestra.
 * [**Centro de Control de Operaciones (OCC)**](Centro-de-Control-OCC): Arquitectura React 19 + MapLibre GL a 60 FPS, tokens de diseño, modo Split-Screen sincronizado, inspector vehicular y analítica pedagógica en 4 fases.
 * [**Paso a Paso: Iniciar y Ejecutar el Simulador**](Simulador-Guia-Ejecucion): Guía rápida para levantar el Centro de Control OCC web en 30 segundos, controles de reproducción e instrucciones para correr la simulación en consola con `uv`.
 
@@ -38,36 +38,42 @@ Bienvenido a la **Wiki Oficial de FlowTM** (*Flow TransMilenio*), un Gemelo Digi
 
 ```mermaid
 graph LR
-    A["Validaciones TuLlave (44.9M) + GTFS Oficial"] --> B["Pipeline In-Memory (Polars / ZSTD)"]
-    B --> C["Simulador Estocástico SimPy (17 Estaciones / 6 Rutas)"]
-    C --> D["Agente Heurístico FlowTM (Recocido Simulado)"]
-    D --> E["Actuador PEAS: GTFS frequencies.txt"]
-    D --> F["Centro de Control OCC (React + MapLibre 60 FPS)"]
+    A["GTFS oficial 27/07/2026 + recaudo limpio (*_clean.parquet)"] --> B["scripts/01: escenario derivado de datos"]
+    B --> C["Simulador SimPy: 19 estaciones, 18 servicios, flota física"]
+    C --> D["Agente: recocido simulado calibrado, utilidad esperada"]
+    D --> E["Validación fuera de muestra (30 semillas)"]
+    D --> F["frequencies.txt (GTFS)"]
+    D --> G["OCC React + Laboratorio IA (API en vivo)"]
 ```
 
-* **Corredor Modelado:** Eje Troncal Autopista Norte — Avenida Caracas (Sentido Sur $
-ightarrow$ Norte en franja pico matutina 06:00 a 09:00 AM).
-* **Topología:** 17 estaciones consecutivas modeladas con precisión geodésica milimétrica, desde *Calle 45* (nodo sur) hasta *Portal del Norte* (cabecera norte).
-* **Servicios Troncales (6 Rutas Oficiales):** `B13`, `B18`, `B23`, `B27`, `B74` y `B75`.
-* **Demanda Empírica Calibrada:** 44.93 millones de registros del sistema *tullave* (validaciones de entrada y descensos en torniquete) procesados con Apache Arrow y Polars.
-* **Restricción Física Presupuestal:** Cota dura de máximo **106 buses físicos** articulados simultáneos (**$0 USD en adquisición de flota / $0 CAPEX**).
+* **Corredor:** Portal Norte → Marly, **sentido sur**, pico AM 06:00–09:00 (la dirección dominante según las entradas y salidas observadas).
+* **Topología:** 19 estaciones troncales operativas según el GTFS; Calle 72, 63 y 45 sin servicio troncal en 2026; estaciones temporales de la Caracas cruzadas con el recaudo.
+* **Oferta:** 18 servicios troncales del GTFS. El agente optimiza **H13, H75, H27, J74, K23 y L18** (contrapartes hacia el sur de B13…B75); los otros 12 corren con su frecuencia GTFS.
+* **Demanda:** validaciones de días hábiles por franja de 15 min; destinos con modelo gravitacional sobre las salidas AM.
+* **Cota sin CAPEX:** $B_{\max} = 244$ buses (flota que hoy exige el GTFS para esas rutas, ida y regreso). Validado: 243 buses en viaje en el instante pico.
 
 ---
 
-## 🏆 Impacto Comprobado del Agente Racional
+## 🏆 Resultados del Agente Racional
 
-| Métrica Operacional | Escenario Base (GTFS Vigente) | Escenario Optimizado (FlowTM) | Impacto Obtenido |
+Validación con **30 semillas que el agente nunca vio** (diferencia pareada frente a la operación actual, IC 95%):
+
+| Indicador | Operación actual | Agente FlowTM | Diferencia |
 | :--- | :---: | :---: | :---: |
-| **Flota Física en Circulación** | 106 buses | **96 buses** | **-10 buses físicos liberados (-9.4%)** |
-| **Tiempo Medio de Espera en Andén ($ar{W}$)** | 3.67 min (220.2 s) | **3.48 min (208.8 s)** | **-5.17% promedio global (hasta -22% en transbordos)** |
-| **Factor de Ocupación Promedio** | 88.1% (hacinamiento) | **82.4% (rango óptimo)** | **Distribución homogénea y confortable** |
-| **Regularidad de Salidas (CV Headways)** | 0.42 | **0.28** | **-33.3% mitigación de *bus bunching*** |
-| **Ganancia Neta de Utilidad Multi-Criterio** | $U_0 = 0.6120$ | **$U^* = 0.6854$** | **$\Delta U = +0.0734$ (Mejora significativa)** |
-| **Entregable Estándar Interoperable** | Horarios estáticos | `frequencies.txt` | **100% compatible con estándar GTFS MobilityData** |
+| **Utilidad $U(S)$** | −2.0243 | **−2.0063** | **+0.0180** [+0.0036, +0.0324] ✅ |
+| **Buses con sobrecupo ≥ 95%** | 8.10% | **7.52%** | **−7.1%** ✅ |
+| Espera media | 3.506 min | 3.517 min | +0.31% (empeora levemente) |
+| Pasajeros transportados | 54,122 | 54,112 | sin diferencia significativa |
+| Flota física | 244 | **243** | −1 bus |
+
+| Algoritmo (mismo presupuesto, 3 corridas) | ΔU en validación | Mejoras significativas |
+| :--- | :---: | :---: |
+| Búsqueda aleatoria | +0.0000 | 0/3 |
+| Hill climbing | +0.0001 | 0/3 |
+| **Recocido simulado** | **+0.0179** | **3/3** |
 
 > [!NOTE]
-> **Aclaración de Ingeniería: Despachos Totales (347) vs. Flota Física (96 / 106):**
-> La flota física corresponde a los vehículos tangibles en operación continua sobre el corredor. Dado que el tiempo de ciclo promedio de ida y vuelta es de ~40 minutos, cada bus físico rota aproximadamente 3.6 veces a lo largo de las 3 horas de simulación pico (180 min), generando un total acumulado de **347 despachos troncales**.
+> El agente encuentra un compromiso: menos hacinamiento y un bus menos a cambio de ~0.7 s más de espera media. La meta del Avance II de reducir la espera ≥ 15% no es alcanzable redistribuyendo la flota actual de estas 6 rutas. Detalle en [Agente Racional](Agente-IA-Optimizacion).
 
 ---
 
