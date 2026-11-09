@@ -34,20 +34,26 @@ Abra su navegador web en:
 
 ### Alternativa: ejecutar todo con Docker Compose
 
-Docker Compose levanta el backend FastAPI y el frontend React servido por Nginx.
-No es necesario instalar Python, `uv` ni Bun en el equipo; solo Docker Engine
-con Docker Compose v2:
+Docker Compose ejecuta primero el pipeline completo (pasos **01**, **02**, **03**
+y el exportador), después levanta el backend FastAPI y el frontend React servido
+por Nginx. No es necesario instalar Python, `uv` ni Bun en el equipo; solo Docker
+Engine con Docker Compose v2. Los insumos procesados deben existir en
+`data/processed/` porque ocupan varios GB y no se incluyen en la imagen:
 
 ```bash
 # Ejecutar desde la raíz del repositorio FlowTM
 docker compose up --build -d
 
-# Confirmar que el backend está saludable y el frontend está publicado
+# Esperar a que pipeline termine y confirmar los servicios
 docker compose ps
+docker compose logs -f pipeline
 curl --fail http://localhost:8080/healthz
 ```
 
-Abra **[http://localhost:8080/](http://localhost:8080/)**. La API del agente
+El pipeline genera `data/scenarios/piloto/telemetria_*` y actualiza los recursos
+`frontend/public/data/bus_trajectories*.json` que utiliza el mapa. Abra
+**[http://localhost:8080/](http://localhost:8080/)** cuando `pipeline` haya
+terminado correctamente y `backend` esté saludable. La API del agente
 queda disponible bajo el mismo origen, por ejemplo:
 `http://localhost:8080/api/escenario`. El frontend espera automáticamente a que
 el backend pase su comprobación de salud antes de iniciar.
