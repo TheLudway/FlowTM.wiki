@@ -39,7 +39,9 @@ después levanta el backend FastAPI y el frontend React servido por Nginx. No es
 necesario instalar Python, `uv` ni Bun en el equipo; solo Docker Engine con
 Docker Compose v2. Los archivos fuente deben existir en `data/raw/`; los
 directorios `data/raw/` y `data/processed/` se montan desde el host porque
-ocupan varios GB y no se incluyen en la imagen:
+ocupan varios GB y no se incluyen en la imagen. Si los insumos están comprimidos
+como `.7z`, Compose los extrae automáticamente en `data/raw/` antes de iniciar
+la conversión:
 
 ```bash
 # Ejecutar desde la raíz del repositorio FlowTM
