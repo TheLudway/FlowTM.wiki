@@ -88,4 +88,4 @@ Proyecto desarrollado en el marco del programa de **Ingeniería de Sistemas y Co
 
 ### Licenciamiento
 * **Código Fuente:** [GNU General Public License v3.0 or later (GPL-3.0-or-later)](https://www.gnu.org/licenses/gpl-3.0.html).
-* **Documentación, Modelos y Diseños:** [Creative Commons Attribution 4.0 International (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/).
+* **Documentación, Modelos, Datos y Diseños:** [Creative Commons Attribution 4.0 International (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/).
