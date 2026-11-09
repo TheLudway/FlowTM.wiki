@@ -9,14 +9,14 @@ Esta guía proporciona las instrucciones detalladas para poner en marcha el Geme
 La telemetría precalculada de alta resolución y los datos geoespaciales ya vienen listos en el repositorio. Para abrir la interfaz gráfica interactiva:
 
 ```bash
-# 1. Ubicarse en el directorio del frontend
+# Desde la raíz del repositorio, ubicarse en el directorio del frontend
 cd frontend
 
-# 2. Instalar dependencias (solo la primera vez)
+# Instalar dependencias (solo la primera vez)
 bun install
 # (o alternativamente si usas npm: npm install)
 
-# 3. Iniciar el servidor local de desarrollo
+# Iniciar el servidor local de desarrollo
 bun run dev
 # (o alternativamente con npm: npm run dev)
 ```
@@ -41,16 +41,26 @@ Docker Compose v2. Los archivos fuente deben existir en `data/raw/`; los
 directorios `data/raw/` y `data/processed/` se montan desde el host porque
 ocupan varios GB y no se incluyen en la imagen. Si los insumos están comprimidos
 como `.7z`, Compose los extrae automáticamente en `data/raw/` antes de iniciar
-la conversión:
+la conversión. Los archivos grandes están excluidos por `.gitignore`, por lo que
+deben copiarse al servidor o equipo antes de iniciar:
 
 ```bash
 # Ejecutar desde la raíz del repositorio FlowTM
 docker compose up --build -d
 
-# Esperar a que pipeline termine y confirmar los servicios
+# Confirmar el resultado del pipeline y el estado de los servicios
 docker compose ps
 docker compose logs -f pipeline
-curl --fail http://localhost:8080/healthz
+```
+
+El feed GTFS debe quedar en
+`data/raw/gtfs/gtfs_20260727/` y contener al menos `agency.txt`,
+`calendar.txt`, `routes.txt`, `shapes.txt`, `stop_times.txt`, `stops.txt` y
+`trips.txt`. Puede estar inicialmente dentro de un `.7z`; Compose lo extrae
+junto al archivo. Compruebe la entrada antes de arrancar:
+
+```bash
+find data/raw -maxdepth 5 -type f \( -name 'agency.txt' -o -name 'routes.txt' \) -print
 ```
 
 El servicio `pipeline` ejecuta, en este orden:
@@ -70,6 +80,14 @@ queda disponible bajo el mismo origen, por ejemplo:
 `http://localhost:8080/api/escenario`. El frontend espera automáticamente a que
 el backend pase su comprobación de salud antes de iniciar.
 
+El resultado esperado en `docker compose ps -a` es `pipeline Exited (0)`,
+`backend Up (healthy)` y `frontend Up`. Para validar el despliegue:
+
+```bash
+curl --fail http://localhost:8080/healthz
+curl --fail http://localhost:8080/api/escenario
+```
+
 Para revisar el arranque y las solicitudes:
 
 ```bash
@@ -88,6 +106,21 @@ Para detener y eliminar los contenedores y la red:
 docker compose down
 ```
 
+Para repetir el proceso después de actualizar el código o cambiar los
+archivos `.7z`:
+
+```bash
+docker compose down
+docker compose up --build --force-recreate -d
+docker compose logs -f pipeline
+```
+
+No use `docker compose down -v` salvo que también quiera borrar los volúmenes
+nombrados de Compose. Si el pipeline falla con
+`FileNotFoundError: .../data/processed/gtfs/gtfs_20260727/agency.parquet`,
+revise que la extracción haya creado
+`data/raw/gtfs/gtfs_20260727/agency.txt` y vuelva a ejecutar con `--build`.
+
 ---
 
 ## 🎮 2. ¿Cómo interactuar y operar el Simulador en la Web?
@@ -101,7 +134,7 @@ Una vez cargada la interfaz en `http://localhost:5173/`, dispones de las siguien
 │ [Header] Selector de Rutas (B13..B75) | Split-Screen | Modo Oscuro/Luz │
 ├────────────────────────────────────────────────────────────────────────┤
 │ [Mapa WebGL 60 FPS]                                                   │
-│   • 17 Estaciones Troncales con barras de cola de espera Q_s(t)       │
+│   • Estaciones Troncales con barras de cola de espera Q_s(t)            │
 │   • Buses articulados con vectores de rumbo y aros de ocupación (LF)   │
 │   • Clic en cualquier bus: Despliega Inspector de Telemetría en Vivo   │
 ├────────────────────────────────────────────────────────────────────────┤
