@@ -30,7 +30,7 @@ Los usuarios del sistema de transporte masivo no ingresan en intervalos equidist
 
 ---
 
-## 2. Dinámica de Colas en Andén: Balance de Masa ($Q(t)$)
+## 2. Dinámica de Colas en Andén: Balance de Masa (Q(t))
 
 ### La Ecuación (Conservación de Flujo / Vickrey-Newell)
 
@@ -112,7 +112,7 @@ La detención de un bus no es constante. Cada estación tiene tantas bahías (`s
 
 El tiempo de recorrido de cada tramo $i \to i+1$ es la **mediana de los tiempos programados en el GTFS** (`stop_times`) de los viajes que paran en ambas estaciones, menos el tiempo mínimo de parada que el simulador ya modela explícitamente (12 s):
 
-$$\Delta t_{\text{viaje}}(i, i+1) = \max\Big(\frac{d(i, i+1)}{v_{\text{libre}}},\; \operatorname{mediana}_{\text{GTFS}}(t_{i+1}^{\text{llegada}} - t_i^{\text{salida}}) - 12\text{ s}\Big)$$
+$$\Delta t_{\text{viaje}}(i, i+1) = \max\Big(\frac{d(i, i+1)}{v_{\text{libre}}},\; \text{mediana}_{\text{GTFS}}(t_{i+1}^{\text{llegada}} - t_i^{\text{salida}}) - 12\text{ s}\Big)$$
 
 * $d(i, i+1)$: distancia Haversine entre estaciones ($R = 6.371.000$ m).
 * $v_{\text{libre}} = 6.11$ m/s (22 km/h): cota inferior y respaldo cuando un tramo no tiene muestras en el GTFS.
