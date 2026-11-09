@@ -32,6 +32,44 @@ La terminal mostrará:
 Abra su navegador web en:
 👉 **[http://localhost:5173/](http://localhost:5173/)**
 
+### Alternativa: ejecutar todo con Docker Compose
+
+Docker Compose levanta el backend FastAPI y el frontend React servido por Nginx.
+No es necesario instalar Python, `uv` ni Bun en el equipo; solo Docker Engine
+con Docker Compose v2:
+
+```bash
+# Ejecutar desde la raíz del repositorio FlowTM
+docker compose up --build -d
+
+# Confirmar que el backend está saludable y el frontend está publicado
+docker compose ps
+curl --fail http://localhost:8080/healthz
+```
+
+Abra **[http://localhost:8080/](http://localhost:8080/)**. La API del agente
+queda disponible bajo el mismo origen, por ejemplo:
+`http://localhost:8080/api/escenario`. El frontend espera automáticamente a que
+el backend pase su comprobación de salud antes de iniciar.
+
+Para revisar el arranque y las solicitudes:
+
+```bash
+docker compose logs -f
+```
+
+El puerto público predeterminado es `8080`; para cambiarlo:
+
+```bash
+FLOWTM_PORT=9000 docker compose up --build -d
+```
+
+Para detener y eliminar los contenedores y la red:
+
+```bash
+docker compose down
+```
+
 ---
 
 ## 🎮 2. ¿Cómo interactuar y operar el Simulador en la Web?
@@ -140,3 +178,5 @@ La suite (42 pruebas) cubre la extracción del GTFS con un feed sintético, el m
 * **JavaScript / Node:** [`Bun`](https://bun.sh/) 1.1+ (o Node.js 20+ con `npm`).
 * **Sistema Operativo:** Linux (Ubuntu / Debian) o Windows 10/11 con WSL2.
 * **Memoria RAM:** 4 GB mínimo (8 GB recomendado).
+* **Docker (alternativo):** Docker Engine y Docker Compose v2 para ejecutar el
+  stack completo sin instalar las dependencias de desarrollo.
