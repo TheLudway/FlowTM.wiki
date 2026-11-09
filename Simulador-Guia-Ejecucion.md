@@ -34,11 +34,12 @@ Abra su navegador web en:
 
 ### Alternativa: ejecutar todo con Docker Compose
 
-Docker Compose ejecuta primero el pipeline completo (pasos **01**, **02**, **03**
-y el exportador), después levanta el backend FastAPI y el frontend React servido
-por Nginx. No es necesario instalar Python, `uv` ni Bun en el equipo; solo Docker
-Engine con Docker Compose v2. Los insumos procesados deben existir en
-`data/processed/` porque ocupan varios GB y no se incluyen en la imagen:
+Docker Compose ejecuta primero el pipeline reproducible de datos y simulación,
+después levanta el backend FastAPI y el frontend React servido por Nginx. No es
+necesario instalar Python, `uv` ni Bun en el equipo; solo Docker Engine con
+Docker Compose v2. Los archivos fuente deben existir en `data/raw/`; los
+directorios `data/raw/` y `data/processed/` se montan desde el host porque
+ocupan varios GB y no se incluyen en la imagen:
 
 ```bash
 # Ejecutar desde la raíz del repositorio FlowTM
@@ -50,7 +51,16 @@ docker compose logs -f pipeline
 curl --fail http://localhost:8080/healthz
 ```
 
-El pipeline genera `data/scenarios/piloto/telemetria_*` y actualiza los recursos
+El servicio `pipeline` ejecuta, en este orden:
+
+1. Los notebooks Marimo de conversión de datos, limpieza GTFS, limpieza de
+   salidas troncales y limpieza de validación troncal.
+2. `scripts/01_preparar_escenario.py`.
+3. `scripts/02_correr_simulador_base.py`.
+4. `scripts/03_optimizar_frecuencias.py`.
+5. `scripts/export_frontend_data.py`.
+
+Así se regeneran `data/scenarios/piloto/telemetria_*` y los recursos
 `frontend/public/data/bus_trajectories*.json` que utiliza el mapa. Abra
 **[http://localhost:8080/](http://localhost:8080/)** cuando `pipeline` haya
 terminado correctamente y `backend` esté saludable. La API del agente
